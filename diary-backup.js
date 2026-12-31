@@ -1,6 +1,6 @@
 /* Backup completo: conserva tutte le chiavi precedenti senza cancellazioni. */
 document.querySelector('#infoDialog .dialog-card').insertAdjacentHTML('beforeend','<div class="backup-tools"><h3>I tuoi dati</h3><button type="button" id="exportDiary" class="action">Esporta backup completo</button><label class="file-label">Ripristina un backup<input type="file" id="importDiary" accept="application/json"></label><p class="help">Il backup comprende anche lo storico del vecchio diario. Conservalo in un luogo privato.</p></div><div class="backup-tools"><h3>Documenti privati della dieta</h3><p class="help">Seleziona un PDF per consultarlo nell’app. Rimane in questo browser, non viene caricato su GitHub. I documenti non modificano automaticamente i pasti.</p><label class="file-label">Aggiungi PDF sul dispositivo<input type="file" id="importPrivatePdf" accept="application/pdf"></label><div id="privateDocuments"></div></div>');
-const BACKUP_KEYS=[DIARY_KEY,FOODS_KEY,DIARY_SETTINGS_KEY,ACTIVE_CALORIES_KEY,TODAY_KEY,PRODUCTS_KEY,KEY,PRIVATE_DOCS_KEY];
+const BACKUP_KEYS=[DIARY_KEY,FOODS_KEY,DIARY_SETTINGS_KEY,ACTIVE_CALORIES_KEY,TODAY_KEY,PRODUCTS_KEY,KEY,PRIVATE_DOCS_KEY,PROFILE_KEY,ACTIVE_PLAN_KEY];
 function downloadJson(value,name){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=Object.assign(document.createElement('a'),{href:url,download:name});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $('exportDiary').onclick=()=>{try{downloadJson({app:'piano-alimentare',version:4,exportedAt:new Date().toISOString(),data:Object.fromEntries(BACKUP_KEYS.map(k=>[k,readLocal(k,null)]))},'piano-alimentare-backup-'+diaryDateKey()+'.json')}catch{alert('Impossibile esportare il backup.')}};
 $('importDiary').onchange=async e=>{
@@ -14,11 +14,11 @@ $('importDiary').onchange=async e=>{
   const arrays=[DIARY_KEY,FOODS_KEY,TODAY_KEY,PRODUCTS_KEY,KEY,PRIVATE_DOCS_KEY], objects=[DIARY_SETTINGS_KEY,ACTIVE_CALORIES_KEY];
   const updates=Object.entries(data).filter(([k,v])=>BACKUP_KEYS.includes(k)&&v!==null);
   if(!updates.length)throw Error();
-  for(const [k,v] of updates){if(arrays.includes(k)&&(!Array.isArray(v)||v.some(x=>!x||typeof x!=='object')))throw Error();if(objects.includes(k)&&(!v||typeof v!=='object'||Array.isArray(v)))throw Error()}
+  for(const [k,v] of updates){if(arrays.includes(k)&&(!Array.isArray(v)||v.some(x=>!x||typeof x!=='object')))throw Error();if(k===PROFILE_KEY)validateProfile(v);if(k===ACTIVE_PLAN_KEY&&(typeof v!=='string'||v.length>80))throw Error();if(objects.includes(k)&&(!v||typeof v!=='object'||Array.isArray(v)))throw Error()}
   if(!confirm('Ripristinare i dati contenuti nel backup? Le relative registrazioni attuali verranno sostituite. Esporta prima un backup se vuoi conservarle.'))return;
   const previous=updates.map(([k])=>[k,localStorage.getItem(k)]);
   try{for(const [k,v] of updates)writeLocal(k,v)}catch(error){for(const [k,v] of previous){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}throw error}
-  shopping=loadShopping();renderShopping();renderActual();renderPrivateDocuments();$('infoDialog').close();
+  shopping=loadShopping();renderShopping();applyPrivateProfile();renderPrivateDocuments();$('infoDialog').close();
  }catch{alert('Ripristino non riuscito: controlla formato del backup e spazio disponibile.')}
  finally{e.target.value=''}
 };
