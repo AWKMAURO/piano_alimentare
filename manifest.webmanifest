@@ -1,7 +1,7 @@
 {
   "name": "Il mio piano alimentare",
   "short_name": "Il mio piano",
-  "description": "Piano alimentare quotidiano, diario con calcolo calorie e lista della spesa settimanale.",
+  "description": "Pasti del giorno, registrazione di alimenti e prodotti assunti, lista della spesa e documenti privati.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

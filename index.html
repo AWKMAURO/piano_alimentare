@@ -10,21 +10,15 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon.svg">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="diary.css">
-  <link rel="stylesheet" href="diary-backup.css">
-  <link rel="stylesheet" href="food-search.css">
-  <link rel="stylesheet" href="mobile-v5.css">
-  <link rel="stylesheet" href="mobile-v6.css">
-  <link rel="stylesheet" href="active-calories-v1.css">
 </head>
 <body>
   <div class="shell">
     <header>
       <div>
-        <p class="eyebrow">PIANO ALIMENTARE</p>
+        <p class="eyebrow">IL TUO SPAZIO QUOTIDIANO · v10</p>
         <h1>Il mio piano</h1>
       </div>
-      <button class="round" id="settingsButton" aria-label="Informazioni">i</button>
+      <button class="round" id="settingsButton" aria-label="Impostazioni e backup">i</button>
     </header>
 
     <main>
@@ -39,8 +33,8 @@
         </div>
 
         <section class="hero">
-          <p>OGGI</p>
-          <h2>Cosa mangiare</h2>
+          <p id="selectedDayLabel">OGGI</p>
+          <h2>Pasti e registrazioni</h2>
           <div id="todayMeals"></div>
         </section>
 
@@ -55,7 +49,7 @@
           <div id="tomorrowMeals"></div>
         </section>
 
-        <aside class="daily-note">💧 Frutta: 150–200 g a porzione · Olio EVO: 3 cucchiai al giorno</aside>
+        <p class="daily-note">Il piano visualizzato è quello precedente. Le nuove diete non sono pubblicate qui: puoi consultarle solo sul tuo dispositivo dalle Impostazioni.</p>
       </section>
 
       <section class="page" data-page="week">
@@ -95,11 +89,11 @@
   <dialog id="infoDialog">
     <div class="dialog-card">
       <div class="dialog-head">
-        <h2>Informazioni</h2>
+        <h2>Impostazioni e backup</h2>
         <button id="closeInfo" aria-label="Chiudi">×</button>
       </div>
-      <p>Questa app riporta fedelmente il piano alimentare caricato. Non sostituisce le indicazioni della professionista che lo ha preparato.</p>
-      <p>I dati del diario e la lista della spesa restano su questo dispositivo. La ricerca gratuita invia a Open Food Facts soltanto il testo cercato. La ricerca intelligente, solo quando la scegli, invia lo stesso testo al nostro backend protetto e a OpenAI: non vengono inviati pasti, quantità, date o obiettivo calorico.</p>
+      <p>Versione 10 · Pasti e prodotti si registrano in Oggi. Lo storico precedente è conservato sul dispositivo, senza una sezione Diario separata.</p>
+      <p>I dati restano in questo browser. Non vengono sincronizzati con altri dispositivi e non vengono inviati a servizi di ricerca.</p>
       <button class="primary" id="exportShopping">Esporta lista</button>
     </div>
   </dialog>
@@ -107,9 +101,12 @@
   <script src="app.js"></script>
   <script src="diary.js"></script>
   <script src="diary-backup.js"></script>
-  <script src="food-search.js"></script>
   <script>
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+    if ('serviceWorker' in navigator) {
+      let refreshing=false;
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;location.reload()}});
+      navigator.serviceWorker.register('./sw.js').then(reg=>reg.update()).catch(()=>{});
+    }
   </script>
 </body>
 </html>
