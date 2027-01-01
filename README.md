@@ -1,3 +1,18 @@
+# Il mio piano — versione 13
+
+Aggiornamento dell'usabilità della nuova edizione.
+
+- Selezione multipla degli alimenti di un pasto e salvataggio atomico delle singole registrazioni.
+- Prodotti selezionabili direttamente da Oggi.
+- Quantità e orario sotto un dettaglio facoltativo; nessuna quantità comune viene attribuita a un gruppo di alimenti.
+- Piano privato esportabile e importabile come file JSON, senza modificare lo storico.
+- Importazione di collegamenti con spazi e testo codificato; un normale indirizzo del sito viene distinto da un collegamento personale.
+- Errori di caricamento persistenti nel pannello, non soltanto notifiche temporanee.
+- Nessun contenuto privato dei menù viene incluso nel codice pubblico. Il caricamento iniziale su un altro dispositivo richiede ancora un file del piano o un collegamento personale.
+- Asset e cache aggiornati alla versione 13.
+
+Verifiche con storage isolato: selezione multipla, deselezione, quantità non ambigue, alimenti personalizzati, modifica, prodotti da Oggi, import/export del piano senza perdita di registrazioni o storico, trasferimento codificato, errore per link ordinario, layout mobile e desktop.
+
 # Il mio piano — nuova edizione
 
 Versione 12: interfaccia e applicazione riscritte da zero in HTML, CSS e JavaScript, senza dipendenze esterne.

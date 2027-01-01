@@ -1,7 +1,7 @@
 'use strict';
 const K={profile:'piano-alimentare-profilo-privato-v1',plan:'piano-alimentare-piano-attivo-v1',food:'piano-alimentare-oggi-v1',products:'piano-alimentare-prodotti-v1',legacy:'piano-alimentare-diario-v1',catalog:'piano-alimentare-alimenti-v1',settings:'piano-alimentare-diario-impostazioni-v1',active:'piano-alimentare-calorie-attive-v1',shopping:'piano-alimentare-spesa-v1',docs:'piano-alimentare-documenti-v1'};
 const DAYS=['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'],MEALS=['Colazione','Spuntino mattina','Pranzo','Spuntino pomeriggio','Cena','Extra'],SYMBOLS=['☀','◌','◒','◌','☾'];
-let dateOffset=0,collectionTab='recipes',toastTimer;
+let dateOffset=0,collectionTab='recipes',toastTimer,chosenFoods=[];
 const $=id=>document.getElementById(id);
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function read(key,fallback=null){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
@@ -20,7 +20,7 @@ function recordMarkup(e,kind){
  const detail=kind==='legacy'?[e.quantity,e.unit||'g/ml','Storico precedente'].filter(x=>x!==undefined&&x!=='').join(' '):[e.quantity,e.time].filter(Boolean).join(' · ');
  return '<div class="record"><div><strong>'+esc(e.food||e.name||'Alimento')+'</strong><small>'+esc(detail)+'</small></div>'+(kind==='legacy'?'':'<button type="button" class="text-button" data-edit="'+esc(e.id)+'" data-kind="'+kind+'">Modifica</button>')+'</div>';
 }
-function emptySetup(){return '<div class="onboarding"><h2>Qui c’è posto per il tuo menù.</h2><p>Su questo dispositivo non è ancora caricata la configurazione personale. Apri il tuo collegamento personale oppure ripristina un backup per ritrovare menù, prodotti e ricette.</p><button type="button" class="button" data-settings>Carica il mio menù</button></div>'}
+function emptySetup(){return '<div class="onboarding"><h2>Qui c’è posto per il tuo menù.</h2><p>Su questo dispositivo non è ancora caricata la configurazione personale. Apri il file del tuo piano oppure il collegamento personale per ritrovare menù, prodotti e ricette.</p><button type="button" class="button" data-settings>Carica il mio menù</button></div>'}
 function renderToday(){
  const p=plan(),d=selectedDate(),foods=atDate(K.food),legacy=atDate(K.legacy);
  $('dateTitle').textContent=new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long'}).format(d);
@@ -35,6 +35,7 @@ function renderToday(){
  const source=text.length>180?'<details><summary>Scegli tra le alternative del menù</summary><p>'+esc(text)+'</p></details>':'<p>'+esc(text)+'</p>';
  return '<article class="meal-card"><div class="meal-head"><span class="meal-symbol" aria-hidden="true">'+SYMBOLS[i]+'</span><h3>'+MEALS[i]+'</h3>'+(done?'<span class="pill">Registrato</span>':'')+'</div><div class="meal-plan">'+source+'</div><button type="button" class="button secondary" data-meal="'+i+'">+ Ho mangiato…</button>'+(done?'<div class="records">'+recorded.map(e=>recordMarkup(e,'food')).join('')+previous.map(e=>recordMarkup(e,'legacy')).join('')+'</div>':'')+'</article>';
  }).join(''):emptySetup();
+ $('quickProducts').innerHTML=profile().products.map((p,i)=>'<button type="button" class="product-quick" data-product="'+i+'">'+esc(p.name)+'</button>').join('');
  $('todayProducts').innerHTML=atDate(K.products).map(e=>recordMarkup(e,'product')).join('')||'<p class="empty">Nessun prodotto segnato per questa giornata.</p>';
  const extras=[...foods.filter(e=>!MEALS.slice(0,5).includes(e.meal)).map(e=>recordMarkup(e,'food')),...legacy.filter(e=>!p||!MEALS.slice(0,5).includes(e.meal)).map(e=>recordMarkup(e,'legacy'))];
  $('extraRecords').innerHTML=extras.join('')||'<p class="empty">Nessuna altra registrazione.</p>';
@@ -70,10 +71,10 @@ function renderDocs(){ $('documentList').innerHTML=list(K.docs).map((d,i)=>'<but
 function renderAll(){renderToday();renderPlan();renderProducts();renderShopping();renderCollection();renderDocs()}
 function openEntry(kind,meal='Extra',id='',productIndex=null){
  const key=kind==='product'?K.products:K.food,existing=id?list(key).find(x=>x.id===id):null;
- $('entryForm').reset();$('entryId').value=id;$('entryKind').value=kind;
+ $('entryForm').reset();chosenFoods=[];$('entryQuantity').disabled=false;$('entryDetails').open=!!existing;$('entryId').value=id;$('entryKind').value=kind;
  $('entryTitle').textContent=kind==='product'?'Cosa hai assunto?':'Cosa hai mangiato?';
  $('entryDate').textContent=new Intl.DateTimeFormat('it-IT',{dateStyle:'full'}).format(selectedDate());
- $('entryNameLabel').textContent=kind==='product'?'Nome del prodotto':'Alimento o piatto';
+ $('entryNameLabel').textContent=kind==='product'?'Nome del prodotto':existing?'Alimento o piatto':'Altro alimento o piatto';
  $('entryMealLabel').hidden=kind==='product';$('entryMeal').value=existing?.meal||meal;
  $('entryName').value=existing?.food||existing?.name||'';$('entryQuantity').value=existing?.quantity||'';
  $('entryTime').value=existing?.time||(dateOffset===0?new Date().toTimeString().slice(0,5):'');
@@ -82,10 +83,15 @@ function openEntry(kind,meal='Extra',id='',productIndex=null){
  const planned=kind==='food'&&p&&index>=0&&index<5?p.days[dayIndex()][index].split(' · ').flatMap(x=>x.split(' oppure ')):[];
  const known=kind==='product'?profile().products.map(x=>x.name):list(K.catalog).map(x=>x.name).filter(x=>typeof x==='string');
  const choices=[...new Set([...planned,...known])].filter(Boolean).slice(0,25);
- $('entryChoices').innerHTML=choices.length?'<p class="hint">Tocca una voce per compilarla, poi controlla ciò che hai effettivamente consumato.</p><div class="choice-list">'+choices.map((x,i)=>'<button type="button" class="choice" data-choice="'+i+'">'+esc(x)+'</button>').join('')+'</div>':'';
- $('entryChoices').querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{$('entryName').value=choices[Number(b.dataset.choice)];$('entryName').focus()});
+ $('entryChoices').innerHTML=!existing&&choices.length?'<p class="hint">Seleziona ciò che hai effettivamente consumato. Puoi scegliere più alimenti e salvarli insieme.</p><div class="choice-list">'+choices.map((x,i)=>'<button type="button" class="choice" aria-pressed="false" data-choice="'+i+'">'+esc(x)+'</button>').join('')+'</div>':'';
+ $('entryChoices').querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{
+ const value=choices[Number(b.dataset.choice)];$('entryQuantity').value='';
+ if(kind==='product'){$('entryName').value=value;for(const choice of $('entryChoices').querySelectorAll('[data-choice]'))choice.setAttribute('aria-pressed',String(choice===b))}
+ else{chosenFoods=chosenFoods.includes(value)?chosenFoods.filter(x=>x!==value):[...chosenFoods,value];b.setAttribute('aria-pressed',String(chosenFoods.includes(value)))}
+ updateEntrySummary();
+ });
  if(productIndex!==null){$('entryName').value=profile().products[productIndex]?.name||'';$('entryQuantity').value=''}
- $('entryDialog').showModal();$('entryName').focus();
+ updateEntrySummary();$('entryDialog').showModal();if(existing||!choices.length||kind==='product')$('entryName').focus();else $('entryChoices').querySelector('button')?.focus();
 }
 function addProductShopping(i){const p=profile().products[i];if(!p)return;const items=list(K.shopping);if(items.some(x=>x.section==='Prodotti'&&x.text===p.name&&!x.checked))return toast('Il prodotto è già nella spesa.');if(save(K.shopping,[...items,{id:uid(),section:'Prodotti',text:p.name,checked:false}])){renderShopping();toast('Prodotto aggiunto alla spesa.')}}
 function openDocument(i){try{const d=list(K.docs)[i];if(typeof d?.data!=='string'||!d.data.startsWith('data:application/pdf;base64,'))throw Error();const raw=atob(d.data.split(',')[1]),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000)}catch{toast('Documento non valido.')}}
@@ -104,11 +110,23 @@ document.addEventListener('click',e=>{
  if(b.dataset.collection){collectionTab=b.dataset.collection;renderCollection()}
 });
 $('entryMeal').innerHTML=MEALS.map(x=>'<option>'+x+'</option>').join('');
+function entryNames(){return [...new Set([...chosenFoods,$('entryName').value.trim()].filter(Boolean))]}
+function updateEntrySummary(){
+ const product=$('entryKind').value==='product',count=product?($('entryName').value.trim()?1:0):entryNames().length;
+ $('entryQuantity').disabled=!product&&count>1;if(!product&&count>1)$('entryQuantity').value='';
+ $('entryQuantityHelp').hidden=product||count<=1;
+ $('entrySubmit').textContent=$('entryId').value?'Salva modifica':product?'Conferma assunzione':count>1?'Registra '+count+' alimenti':count===1?'Registra alimento':'Seleziona o scrivi un alimento';
+}
+$('entryName').addEventListener('input',updateEntrySummary);
 $('entryForm').onsubmit=e=>{
- e.preventDefault();const name=$('entryName').value.trim();if(!name)return $('entryName').focus();
- const kind=$('entryKind').value,key=kind==='product'?K.products:K.food,items=list(key),id=$('entryId').value;
- const record={id:id||uid(),date:dateKey(),meal:kind==='product'?'Prodotti':$('entryMeal').value,food:name,quantity:$('entryQuantity').value.trim(),time:$('entryTime').value,planId:plan()?.id||null,updatedAt:Date.now()};
- if(save(key,id?items.map(x=>x.id===id?record:x):[...items,record])){$('entryDialog').close();renderToday();toast('Registrazione salvata.')}
+ e.preventDefault();const kind=$('entryKind').value,key=kind==='product'?K.products:K.food,items=list(key),id=$('entryId').value;
+ const names=kind==='product'?[$('entryName').value.trim()].filter(Boolean):entryNames();
+ if(!names.length){toast(kind==='product'?'Indica il prodotto assunto.':'Seleziona almeno un alimento o scrivilo nel campo.');return $('entryName').focus()}
+ const previous=id?items.find(x=>x.id===id):null;
+ if(id&&names.length!==1)return toast('Modifica un solo alimento alla volta.');
+ const entries=names.map(name=>({id:id||uid(),date:dateKey(),meal:kind==='product'?'Prodotti':$('entryMeal').value,food:name,quantity:names.length===1?$('entryQuantity').value.trim():'',time:$('entryTime').value,planId:previous?.planId??plan()?.id??null,updatedAt:Date.now()}));
+ const next=id?items.map(x=>x.id===id?entries[0]:x):[...items,...entries];
+ if(save(key,next)){$('entryDialog').close();renderToday();toast(entries.length>1?entries.length+' alimenti registrati.':'Registrazione salvata.')}
 };
 $('entryRemove').onclick=()=>{const key=$('entryKind').value==='product'?K.products:K.food;if(confirm('Annullare questa registrazione?')&&save(key,list(key).filter(x=>x.id!==$('entryId').value))){$('entryDialog').close();renderToday();toast('Registrazione annullata.')}};
 $('previousDate').onclick=()=>{dateOffset--;renderToday()};$('nextDate').onclick=()=>{dateOffset++;renderToday()};$('returnToday').onclick=()=>{dateOffset=0;renderToday()};
@@ -142,11 +160,14 @@ $('importBackup').onchange=async e=>{
 };
 $('importPdf').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>2*1024*1024)return toast('Il PDF supera 2 MB.');const bytes=new Uint8Array(await f.arrayBuffer());if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error();let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.slice(i,i+8192));if(save(K.docs,[...list(K.docs),{name:f.name,data:'data:application/pdf;base64,'+btoa(binary)}])){renderDocs();toast('PDF salvato solo sul dispositivo.')}}catch{toast('Impossibile leggere il PDF.')}finally{e.target.value=''}};
 async function loadPersonalLink(url){
- const parsed=new URL(url,location.href);const encoded=new URLSearchParams(parsed.hash.slice(1)).get('privato');if(!encoded)throw Error('Collegamento senza configurazione');
+ const cleaned=String(url).trim().replace(/[\s\u200B-\u200D\uFEFF]/g,'').replace(/^</,'').replace(/>$/,'');
+ let encoded=cleaned;
+ if(!/^[A-Za-z0-9_-]+$/.test(cleaned)){const parsed=new URL(cleaned,location.href);encoded=new URLSearchParams(parsed.hash.slice(1)).get('privato')}
+ if(!encoded)throw Error('Questo è il collegamento del sito, non quello del piano personale. Usa il file del piano oppure il collegamento copiato dalle Impostazioni.');
  const value=await decodePrivateProfile(encoded);if(!save(K.profile,value))return false;renderAll();toast('Menù e prodotti personali caricati.');return true;
 }
-$('importLink').onclick=async()=>{try{if(await loadPersonalLink($('profileLink').value.trim())){$('settingsDialog').close();$('profileLink').value=''}}catch{toast('Collegamento non valido o browser non compatibile.')}};
-$('copyProfile').onclick=async()=>{try{const p=profile();if(!p.plans.length&&!p.products.length)return toast('Carica prima la configurazione personale.');const url=new URL(location.pathname,location.origin);url.search='v=12';url.hash='privato='+await encodePrivateProfile(p);$('profileLink').value=url.href;try{await navigator.clipboard.writeText(url.href);toast('Collegamento copiato. Conservalo privatamente.')}catch{$('profileLink').focus();$('profileLink').select();toast('Seleziona e copia il collegamento qui sotto.')}}catch{toast('Trasferimento non disponibile: usa il backup completo.')}};
+$('importLink').onclick=async()=>{$('planImportStatus').textContent='Caricamento del piano…';try{if(await loadPersonalLink($('profileLink').value.trim())){$('settingsDialog').close();$('profileLink').value='';$('planImportStatus').textContent='Piano caricato.'}}catch(error){const message=error.message?.startsWith('Questo è')?error.message:'Collegamento incompleto o non compatibile. Prova con il file del piano.';$('planImportStatus').textContent=message;toast(message)}};
+$('copyProfile').onclick=async()=>{try{const p=profile();if(!p.plans.length&&!p.products.length)return toast('Carica prima la configurazione personale.');const url=new URL(location.pathname,location.origin);url.search='v=13';url.hash='privato='+await encodePrivateProfile(p);$('profileLink').value=url.href;try{await navigator.clipboard.writeText(url.href);toast('Collegamento copiato. Conservalo privatamente.')}catch{$('profileLink').focus();$('profileLink').select();toast('Seleziona e copia il collegamento qui sotto.')}}catch{toast('Trasferimento non disponibile: usa il backup completo.')}};
 async function importHash(){if(!new URLSearchParams(location.hash.slice(1)).has('privato'))return;try{if(await loadPersonalLink(location.href))history.replaceState(null,'',location.pathname+location.search)}catch{toast('Configurazione non caricata: prova da un browser aggiornato.')}}
 
 function validateProfile(p){
@@ -183,3 +204,17 @@ if('serviceWorker' in navigator){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;if(document.querySelector('dialog[open]'))return toast('Aggiornamento pronto. Riapri l’app dopo aver salvato.');refreshing=true;location.reload()});
  navigator.serviceWorker.register('./sw.js').then(reg=>reg.update()).catch(()=>{});
 }
+
+$('exportPlanFile').onclick=()=>{
+ const p=profile();if(!p.plans.length&&!p.products.length)return toast('Non è ancora caricato un piano da salvare.');
+ downloadJson({app:'piano-alimentare',kind:'profile',version:1,profile:p},'il-mio-piano-personale.json');
+ toast('File del piano preparato. Contiene menù e prodotti, non le registrazioni.');
+};
+$('importPlanFile').onchange=async e=>{
+ try{
+ const f=e.target.files[0];if(!f)return;$('planImportStatus').textContent='Caricamento del piano…';if(f.size>2*1024*1024)throw Error();
+ const data=JSON.parse(await f.text()),incoming=data.kind==='profile'?data.profile:data.app==='piano-alimentare'&&data.data?data.data[K.profile]:data;
+ const p=validateProfile(incoming);if(save(K.profile,p)){renderAll();$('settingsDialog').close();$('planImportStatus').textContent='Piano caricato. Le registrazioni sono rimaste invariate.';toast('Piano caricato. Le registrazioni sono rimaste invariate.')}
+ }catch{const message='Non è un file del piano valido. Seleziona il file JSON esportato dall’app, non un PDF.';$('planImportStatus').textContent=message;toast(message)}
+ finally{e.target.value=''}
+};
