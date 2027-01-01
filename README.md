@@ -1,39 +1,43 @@
-# Il mio piano alimentare
+# Il mio piano — nuova edizione
 
-## Versione 11
+Versione 12: interfaccia e applicazione riscritte da zero in HTML, CSS e JavaScript, senza dipendenze esterne.
 
-PWA statica: Oggi, Settimana, Spesa, Guida.
+## Navigazione
 
-Oggi registra pasti e prodotti effettivamente assunti. Quantità e orario sono facoltativi. Nessuna assunzione o dose è confermata automaticamente. Il catalogo personale dei prodotti è separato dalle registrazioni e permette di aggiungerli alla spesa.
+- Oggi: menù previsto, registrazioni effettive per pasto, prodotti assunti, extra e anteprima di domani.
+- Menù: settimana del piano selezionato e indicazioni della fonte.
+- Prodotti: catalogo personale, riferimenti del materiale, registrazione di assunzioni e aggiunta alla spesa.
+- Spesa: elenco selezionabile, aggiunte personali e preparazione dal menù con conferma.
+- Raccolta: ricette e idee filtrabili, indicazioni e alternative.
 
-Il profilo personale comprende piani selezionabili, indicazioni, alternative, ricette e lista orientativa degli ingredienti. I contenuti privati non sono inclusi nel codice pubblico: rimangono nel localStorage del dispositivo.
+Le quantità e le assunzioni non vengono mai confermate automaticamente. Un dispositivo senza configurazione non mostra una dieta precedente come ripiego.
 
-La lista del piano viene applicata soltanto su richiesta, con conferma; conserva le aggiunte personali e i prodotti.
+## Contenuti privati
 
-## Configurazione privata e trasferimento
+Il codice pubblico non contiene i documenti o i contenuti privati della dieta. Il profilo personale viene conservato nel localStorage del browser e può essere caricato da un collegamento personale o da un backup.
 
-Un collegamento personale può contenere il profilo compresso nel frammento URL, dopo #privato=. Il frammento non viene inviato nelle richieste HTTP al sito. Non è cifrato: chi possiede il collegamento può leggere la configurazione. Il collegamento non include registrazioni, storico o PDF originali.
+Il collegamento comprime i dati nel frammento URL dopo #privato=. Il frammento non viene inviato nelle richieste HTTP al sito, ma non è cifrato: chi possiede il collegamento può leggere la configurazione. Il frammento viene rimosso dalla barra degli indirizzi dopo l'importazione.
 
-L'app valida dimensioni e struttura, salva il profilo localmente e rimuove il frammento dalla barra degli indirizzi. Non chiama servizi esterni per leggere il profilo. Le funzionalità di compressione richiedono un browser aggiornato.
+Il trasferimento del profilo non comprende registrazioni, storico o PDF originali. Per trasferirli usare il backup completo. Non esiste sincronizzazione automatica.
 
-Impostazioni → Copia collegamento personale permette di trasferire la configurazione a un altro browser. Non esiste sincronizzazione automatica.
+## Conservazione dei dati
 
-## Storico e backup
+Sono mantenute le chiavi usate dalle versioni precedenti: profilo privato, piano attivo, pasti, prodotti, diario precedente, catalogo alimenti, impostazioni, calorie attive, spesa e documenti.
 
-Le chiavi storiche non sono cancellate. Le vecchie registrazioni sono visibili nella data corrispondente; il backup completo include storico, nuove registrazioni, prodotti, profilo, piano attivo e PDF locali.
+La vecchia sezione Diario non viene caricata. Lo storico viene mostrato nella data corrispondente; le relative chiavi non sono cancellate. Le nuove registrazioni sono modificabili e annullabili.
 
-Il ripristino accetta anche backup precedenti, valida il profilo e tenta il rollback dei valori se il salvataggio fallisce. Non cancellare i dati del sito senza un backup.
+Backup completo in formato versione 4, compatibile con i backup precedenti del diario. Il ripristino valida la configurazione e tenta il rollback delle scritture se lo storage fallisce. I PDF originali possono essere consultati localmente; limite 2 MB per documento.
 
-I PDF possono essere conservati nel browser, massimo 2 MB per documento. Non vengono caricati in rete.
+## Pubblicazione e rollback
 
-## Aggiornamenti
+File attivi: index.html, styles.css, app.js, sw.js, manifest.webmanifest, icon.svg. I vecchi moduli restano nel repository per tracciabilità e non vengono caricati.
 
-Versione visibile nell'intestazione: v11. Cache service worker piano-alimentare-v11; installazione completa prima dell'attivazione, aggiornamento con rete e fallback offline. I dati localStorage non vengono toccati.
+Cache PWA: piano-alimentare-v12. Gli asset di questa edizione usano URL versionati. La cache si attiva soltanto dopo l'installazione completa. Sono eliminate solo cache precedenti con il prefisso dell'app. Il localStorage non viene toccato.
+
+Per il rollback ripristinare il commit precedente e usare una nuova versione di cache. Esportare prima un backup completo; non eliminare le chiavi del browser.
 
 ## Verifiche
 
-Provare con dati sintetici e storage isolato: compressione/decompressione e validazione del profilo, cambio piano, catalogo prodotti senza dosi automatiche, registrazione, integrazione spesa, ricerca ricette, backup/ripristino e conservazione dello storico. Verificare anche la larghezza mobile.
+Prove con storage isolato e dati sintetici: avvio senza configurazione, assenza del vecchio menù, caricamento dei piani, registrazione/modifica/annullamento di pasti, prodotti senza dosi preselezionate, isolamento per data, cambio piano senza perdita di registrazioni, spesa con conservazione dei prodotti, ricerca ricette, backup/ripristino, protezione del testo inserito, conservazione dello storico e trasferimento del profilo.
 
-## Rollback
-
-Ripristinare il commit precedente e assegnare una nuova versione alla cache service worker. Non eliminare le chiavi locali del profilo o delle registrazioni. Conservare un backup completo prima del rollback.
+Verificare il layout su telefono e desktop e il caricamento offline. Nessun servizio di ricerca esterno viene chiamato.

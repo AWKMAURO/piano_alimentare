@@ -1,115 +1,36 @@
 <!doctype html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f5f1e8">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Il mio piano">
-  <title>Il mio piano</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f2"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Il mio piano · nuova edizione</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
+<link rel="stylesheet" href="./styles.css?v=12"><script defer src="./app.js?v=12"></script>
 </head>
 <body>
-  <div class="shell">
-    <header>
-      <div>
-        <p class="eyebrow">IL TUO SPAZIO QUOTIDIANO · v11</p>
-        <h1>Il mio piano</h1>
-      </div>
-      <button class="round" id="settingsButton" aria-label="Impostazioni e backup">i</button>
-    </header>
-
-    <main>
-      <section class="page active" data-page="today">
-        <div class="date-head">
-          <button id="previousDay" aria-label="Giorno precedente">‹</button>
-          <div>
-            <p id="fullDate"></p>
-            <h2 id="dayName"></h2>
-          </div>
-          <button id="nextDay" aria-label="Giorno successivo">›</button>
-        </div>
-
-        <section class="hero">
-          <p id="selectedDayLabel">OGGI</p>
-          <h2>Pasti e registrazioni</h2>
-          <div id="todayMeals"></div>
-        </section>
-
-        <section class="tomorrow-card">
-          <div class="section-title">
-            <div>
-              <p class="eyebrow">PREPARA IN ANTICIPO</p>
-              <h2 id="tomorrowTitle">Per domani</h2>
-            </div>
-            <span>→</span>
-          </div>
-          <div id="tomorrowMeals"></div>
-        </section>
-
-        <p class="daily-note">Il piano visualizzato è quello precedente. Le nuove diete non sono pubblicate qui: puoi consultarle solo sul tuo dispositivo dalle Impostazioni.</p>
-      </section>
-
-      <section class="page" data-page="week">
-        <div class="page-heading">
-          <p class="eyebrow">SETTE GIORNI</p>
-          <h2>La tua settimana</h2>
-          <p>Tocca un giorno per vedere tutti i pasti.</p>
-        </div>
-        <div id="weekList"></div>
-      </section>
-
-      <section class="page" data-page="shopping">
-        <div class="page-heading">
-          <p class="eyebrow">LISTA SETTIMANALE</p>
-          <h2>Lista della spesa</h2>
-          <p id="shoppingProgress"></p>
-        </div>
-        <div class="shopping-actions">
-          <button id="hideChecked">Nascondi presi</button>
-          <button id="resetShopping">Ripristina</button>
-        </div>
-        <div id="shoppingList"></div>
-        <form id="addItemForm">
-          <input id="newItem" maxlength="60" placeholder="Aggiungi un prodotto">
-          <button aria-label="Aggiungi prodotto">+</button>
-        </form>
-      </section>
-    </main>
-  </div>
-
-  <nav aria-label="Sezioni principali">
-    <button class="active" data-nav="today"><span aria-hidden="true">⌂</span>Oggi</button>
-    <button data-nav="week"><span aria-hidden="true">◦</span>Settimana</button>
-    <button data-nav="shopping"><span aria-hidden="true">✓</span>Spesa</button>
-  </nav>
-
-  <dialog id="infoDialog">
-    <div class="dialog-card">
-      <div class="dialog-head">
-        <h2>Impostazioni e backup</h2>
-        <button id="closeInfo" aria-label="Chiudi">×</button>
-      </div>
-      <p>Versione 11 · Pasti e prodotti si registrano in Oggi. Lo storico precedente è conservato sul dispositivo, senza una sezione Diario separata.</p>
-      <p>I dati restano in questo browser. Non vengono sincronizzati con altri dispositivi e non vengono inviati a servizi di ricerca.</p>
-      <button class="primary" id="exportShopping">Esporta lista</button>
-    </div>
-  </dialog>
-
-  <script src="app.js"></script>
-  <script src="diary.js"></script>
-  <script src="diary-backup.js"></script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      let refreshing=false;
-      navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;location.reload()}});
-      navigator.serviceWorker.register('./sw.js').then(reg=>reg.update()).catch(()=>{});
-    }
-  </script>
-</body>
-</html>
-
-
-
+<div class="app">
+<header class="topbar"><a href="#oggi" class="brand" aria-label="Il mio piano, vai a Oggi"><span class="brand-mark" aria-hidden="true">✳</span><span>il mio piano<small>UN GIORNO ALLA VOLTA</small></span></a><button type="button" class="icon-button" id="settingsOpen" aria-label="Apri impostazioni">⚙</button></header>
+<main id="main">
+<section id="oggi" class="screen active" aria-labelledby="todayHeading">
+<div class="intro"><p class="eyebrow">IL TUO SPAZIO QUOTIDIANO</p><h1 id="todayHeading">Mangiare bene,<br><em>con semplicità.</em></h1><p class="muted">Il tuo menù e quello che hai scelto davvero.</p></div>
+<div class="plan-bar"><span class="small-label">PIANO ATTIVO</span><select id="planSelect" aria-label="Seleziona il menù"></select><button type="button" class="text-button" id="planInfo">Indicazioni ↗</button></div>
+<div class="date-bar"><button type="button" class="icon-button" id="previousDate" aria-label="Giorno precedente">←</button><div><h2 id="dateTitle"></h2><p id="dateSubtitle"></p></div><button type="button" class="icon-button" id="nextDate" aria-label="Giorno successivo">→</button></div>
+<div class="progress-row"><span id="mealProgress" role="status"></span><button type="button" id="returnToday" class="text-button" hidden>Torna a oggi</button></div>
+<div id="todayMeals"></div>
+<section class="panel product-summary"><div class="section-head"><div><p class="eyebrow">OLTRE AI PASTI</p><h2>Prodotti assunti</h2></div><button type="button" class="round-add" id="todayProduct" aria-label="Registra un prodotto assunto">+</button></div><div id="todayProducts"></div><button type="button" class="text-button" data-go="prodotti">Apri la lista prodotti →</button></section>
+<details class="panel"><summary>Extra e registrazioni precedenti</summary><div id="extraRecords"></div><button type="button" class="button secondary" id="addExtra">Aggiungi alimento</button></details>
+<details class="panel"><summary>Uno sguardo a domani</summary><div id="tomorrowMeals"></div></details>
+</section>
+<section id="piano" class="screen" aria-labelledby="planHeading"><div class="page-title"><p class="eyebrow">ORGANIZZATI CON CALMA</p><h1 id="planHeading">Il tuo menù</h1><p id="planCaption" class="muted"></p></div><div id="planNotes" class="notice"></div><div id="weekMeals"></div></section>
+<section id="prodotti" class="screen" aria-labelledby="productsHeading"><div class="page-title"><p class="eyebrow">TUTTO IN UN POSTO</p><h1 id="productsHeading">I tuoi prodotti</h1><p class="muted">Consulta la lista e registra solo ciò che hai assunto.</p></div><div class="notice">Le note riportano il materiale fornito, non una posologia personalizzata. Quantità e assunzioni non vengono mai confermate automaticamente.</div><div id="productList"></div><button type="button" class="button secondary full" id="newCatalogProduct">Aggiungi un prodotto alla lista</button></section>
+<section id="spesa" class="screen" aria-labelledby="shoppingHeading"><div class="page-title"><p class="eyebrow">PRIMA DI USCIRE</p><h1 id="shoppingHeading">La spesa, pronta.</h1><p class="muted" id="shoppingCount"></p></div><button type="button" class="button secondary full" id="buildShopping">Prepara la lista da questo menù</button><p class="hint">Contiene anche le alternative: tieni solo ciò che userai. Nessuna quantità viene inventata.</p><form id="shoppingForm" class="inline-form"><label class="sr-only" for="shoppingText">Aggiungi alla spesa</label><input id="shoppingText" maxlength="160" placeholder="Cosa manca?" required><button type="submit" class="button">Aggiungi</button></form><div id="shoppingItems"></div></section>
+<section id="raccolta" class="screen" aria-labelledby="collectionHeading"><div class="page-title"><p class="eyebrow">IDEE DA TENERE VICINE</p><h1 id="collectionHeading">La tua raccolta</h1><p class="muted">Ricette, alternative e indicazioni, senza confonderle.</p></div><div class="segmented" role="group" aria-label="Contenuto della raccolta"><button type="button" data-collection="recipes" aria-pressed="true">Ricette e idee</button><button type="button" data-collection="notes" aria-pressed="false">Indicazioni</button></div><div id="recipeFilters"><label class="sr-only" for="recipeQuery">Cerca ricette</label><input id="recipeQuery" type="search" placeholder="Cerca un piatto o un ingrediente"><label class="sr-only" for="recipeSeason">Filtra per stagione</label><select id="recipeSeason"><option value="">Tutte le stagioni</option></select></div><div id="collectionItems"></div></section>
+</main>
+<footer class="app-footer">Nuova edizione · v12 · I tuoi dati restano sul dispositivo</footer>
+</div>
+<nav class="bottom-nav" aria-label="Navigazione principale"><button type="button" data-go="oggi" class="selected" aria-current="page"><span aria-hidden="true">⌂</span>Oggi</button><button type="button" data-go="piano"><span aria-hidden="true">▦</span>Menù</button><button type="button" data-go="prodotti"><span aria-hidden="true">◉</span>Prodotti</button><button type="button" data-go="spesa"><span aria-hidden="true">✓</span>Spesa</button><button type="button" data-go="raccolta"><span aria-hidden="true">☷</span>Raccolta</button></nav>
+<dialog id="entryDialog"><form id="entryForm" class="dialog-body"><div class="section-head"><h2 id="entryTitle">Cosa hai mangiato?</h2><button type="button" class="icon-button" data-close="entryDialog" aria-label="Chiudi">×</button></div><p class="muted" id="entryDate"></p><input type="hidden" id="entryId"><input type="hidden" id="entryKind"><label id="entryMealLabel">Pasto<select id="entryMeal"></select></label><div id="entryChoices"></div><label><span id="entryNameLabel">Alimento o piatto</span><input id="entryName" maxlength="500" required autocomplete="off"></label><label>Quantità effettiva <span class="optional">facoltativa</span><input id="entryQuantity" maxlength="100" placeholder="Es. 150 g oppure 1 porzione"></label><label>Orario effettivo <span class="optional">facoltativo</span><input id="entryTime" type="time"></label><button type="submit" class="button full">Salva registrazione</button><button type="button" class="button danger full" id="entryRemove" hidden>Annulla questa registrazione</button></form></dialog>
+<dialog id="settingsDialog"><div class="dialog-body"><div class="section-head"><h2>Il tuo spazio</h2><button type="button" class="icon-button" data-close="settingsDialog" aria-label="Chiudi">×</button></div><p class="muted">Nuova edizione · versione 12</p><section class="settings-section"><h3>La tua dieta, privata</h3><p class="hint">La configurazione contiene menù, prodotti e ricette. Non viene pubblicata su GitHub e non si sincronizza automaticamente.</p><button type="button" class="button secondary full" id="copyProfile">Copia collegamento per il telefono</button><label>Incolla il tuo collegamento personale<textarea id="profileLink" rows="3" placeholder="https://…#privato=…"></textarea></label><button type="button" class="button secondary" id="importLink">Carica configurazione</button></section><section class="settings-section"><h3>Proteggi le registrazioni</h3><button type="button" class="button secondary full" id="exportBackup">Esporta backup completo</button><label>Ripristina un backup<input type="file" id="importBackup" accept="application/json"></label><p class="hint">Comprende anche lo storico precedente. Non cancellare i dati del browser senza un backup.</p></section><section class="settings-section"><h3>I documenti originali</h3><label>Aggiungi un PDF sul dispositivo<input type="file" id="importPdf" accept="application/pdf"></label><div id="documentList"></div></section></div></dialog>
+<dialog id="catalogDialog"><form id="catalogForm" class="dialog-body"><div class="section-head"><h2>Nuovo prodotto</h2><button type="button" class="icon-button" data-close="catalogDialog" aria-label="Chiudi">×</button></div><label>Nome<input id="catalogName" maxlength="150" required></label><label>Nota personale<textarea id="catalogNote" maxlength="2000" rows="3"></textarea></label><button type="submit" class="button full">Aggiungi alla lista</button></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body></html>
